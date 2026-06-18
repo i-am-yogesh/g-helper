@@ -257,8 +257,8 @@ namespace GHelper.USB
 
         private static void Timer_Elapsed(object? sender, System.Timers.ElapsedEventArgs e)
         {
-            if (!InputDispatcher.backlightActivity)
-                return;
+            if (!backlight) return;
+            if (!InputDispatcher.backlightActivity) return;
 
             if (Mode == AuraMode.HEATMAP)
             {
@@ -396,7 +396,12 @@ namespace GHelper.USB
             if (brightness == 0) backlight = false;
 
             DirectBrightness(brightness, log);
-            if (AppConfig.IsAlly()) ApplyAura();
+
+            if (AppConfig.IsAlly())
+            {
+                if (brightness > 0) ApplyAura();
+                else ApplyAllyOff();
+            }
 
             if (brightness > 0)
             {
@@ -409,6 +414,13 @@ namespace GHelper.USB
         {
             if (isACPI) Program.acpi.TUFKeyboardBrightness(brightness, log);
             AsusHid.WriteInput([AsusHid.INPUT_ID, 0xBA, 0xC5, 0xC4, (byte)brightness], log);
+        }
+
+        private static void ApplyAllyOff()
+        {
+            byte[] msg = AuraMessage(AuraMode.AuraStatic, Color.Black, Color.Black, 0xeb);
+            msg[9] = 0x00; // black, not random
+            AsusHid.Write(new List<byte[]> { msg, MESSAGE_APPLY, MESSAGE_SET }, "Ally Off");
         }
 
         static byte[] AuraPowerMessage(AuraPower flags)
